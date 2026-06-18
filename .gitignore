@@ -1,0 +1,25 @@
+# Dependencies
+frontend/node_modules/
+frontend/package-lock.json
+
+# Build output
+frontend/dist/
+backend/bin/
+
+# Go
+*.exe
+*.test
+*.out
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# OS files
+Thumbs.db
+
+# Env / runtime
+*.log
+.env
