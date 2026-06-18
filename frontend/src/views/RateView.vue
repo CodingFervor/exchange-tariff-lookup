@@ -89,8 +89,12 @@ function fmt(n, digits = 4) {
   return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
+// Any change to the inputs should refresh both the displayed rate and the
+// conversion result, so the page stays consistent without requiring the user
+// to click "换算" again.
 watch([fromCurrency, toCurrency, amount], () => {
   refreshLatest()
+  doConvert()
 })
 </script>
 

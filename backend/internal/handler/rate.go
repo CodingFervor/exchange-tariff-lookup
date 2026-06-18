@@ -3,6 +3,8 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -25,7 +27,7 @@ func (h *RateHandler) Latest(c *gin.Context) {
 	symbols := c.Query("symbols")
 	r, err := h.svc.Latest(base, symbols)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		c.JSON(statusFor(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, r)
@@ -42,7 +44,7 @@ func (h *RateHandler) Convert(c *gin.Context) {
 	}
 	r, err := h.svc.Convert(from, to, amount)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		c.JSON(statusFor(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, r)
@@ -70,7 +72,7 @@ func (h *RateHandler) History(c *gin.Context) {
 	}
 	r, err := h.svc.History(base, symbols, start, end)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		c.JSON(statusFor(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, r)
@@ -78,5 +80,16 @@ func (h *RateHandler) History(c *gin.Context) {
 
 // Health: GET /health
 func Health(c *gin.Context) {
-	c.JSON(http.StatusOK, model.HealthResponse{Status: "ok"})
+	c.JSON(http.StatusOK, model.HealthResponse{Status: "ok", Time: time.Now()})
+}
+
+// statusFor picks an HTTP status from a service error. Errors that describe
+// bad client input (invalid currency, bad amount, malformed date, unknown
+// hscode) are 400; only genuine upstream-transport failures stay 502.
+func statusFor(err error) int {
+	msg := err.Error()
+	if strings.Contains(msg, "upstream") || strings.Contains(msg, "fetch ") {
+		return http.StatusBadGateway
+	}
+	return http.StatusBadRequest
 }

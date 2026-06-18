@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -59,13 +60,32 @@ func main() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = srv.Shutdown(ctx)
+	if err := srv.Shutdown(ctx); err != nil {
+		os.Stderr.WriteString("server shutdown error: " + err.Error() + "\n")
+	}
 }
 
-// corsMiddleware allows cross-origin requests from the separate frontend host.
+// corsMiddleware handles cross-origin requests. `allowed` is either "*" or a
+// comma-separated list of origins; a list is matched against the request's
+// Origin header so the browser receives exactly one origin (or none).
 func corsMiddleware(allowed string) gin.HandlerFunc {
+	allowAll := strings.TrimSpace(allowed) == "*" || allowed == ""
+	origins := map[string]bool{}
+	for _, o := range strings.Split(allowed, ",") {
+		o = strings.TrimSpace(o)
+		if o != "" {
+			origins[o] = true
+		}
+	}
 	return func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", allowed)
+		origin := c.GetHeader("Origin")
+		switch {
+		case allowAll:
+			c.Header("Access-Control-Allow-Origin", "*")
+		case origin != "" && origins[origin]:
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Vary", "Origin")
+		}
 		c.Header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
 		c.Header("Access-Control-Allow-Headers", "Content-Type")
 		if c.Request.Method == http.MethodOptions {

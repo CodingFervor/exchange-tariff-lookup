@@ -108,25 +108,45 @@ func FindByCode(code string) *HsCode {
 }
 
 // Search filters the dataset by a free-text query against code, description
-// (CN/EN), and category. An empty query returns the full dataset.
+// (CN/EN), and category. Matching is case-insensitive so lowercase English
+// queries match the stored English fields. An empty query returns everything.
 func Search(q string) []HsCode {
 	if q == "" {
 		return Dataset
 	}
+	lq := toLower(q)
 	out := []HsCode{}
 	for _, h := range Dataset {
-		if contains(h.Code, q) || contains(h.Description, q) ||
-			contains(h.DescriptionEn, q) || contains(h.Category, q) ||
-			contains(h.CategoryEn, q) {
+		if toLower(h.Code) == lq ||
+			containsCI(h.Description, lq) ||
+			containsCI(h.DescriptionEn, lq) ||
+			containsCI(h.Category, lq) ||
+			containsCI(h.CategoryEn, lq) {
 			out = append(out, h)
 		}
 	}
 	return out
 }
 
-func contains(s, sub string) bool {
-	for i := 0; i+len(sub) <= len(s); i++ {
-		if s[i:i+len(sub)] == sub {
+// toLower returns a lowercase copy of s (ASCII only, sufficient for codes/EN).
+func toLower(s string) string {
+	out := make([]byte, len(s))
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if ch >= 'A' && ch <= 'Z' {
+			ch += 32
+		}
+		out[i] = ch
+	}
+	return string(out)
+}
+
+// containsCI reports whether lowercased haystack contains the (already
+// lowercased) needle.
+func containsCI(haystack, needleLower string) bool {
+	h := toLower(haystack)
+	for i := 0; i+len(needleLower) <= len(h); i++ {
+		if h[i:i+len(needleLower)] == needleLower {
 			return true
 		}
 	}
